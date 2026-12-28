@@ -4,6 +4,10 @@ Changes to `rampa-cli`, newest first. Each released version has a `## [x.y.z] - 
 
 ## Unreleased
 
+## [0.1.5] - 2026-12-28
+
+The first run, easier to get through. No check, prompt or threshold changed since 0.1.4, so findings are the same.
+
 - **`rampa demo`:** a judged report before anything is set up. It replays a recorded example page with the answers Gemma 4 12B gave, with no model, browser, key or network, and always exits 0. The recording ships with the package.
 - **`rampa check` with no model** says once, in the report, that nothing was judged and how to set a model up; it used to say so three times. A short line stays on stderr, and the exit code is still 2. A crawl says it once per site instead of once per page.
 - **`rampa doctor`** ends with the next step: how to get a model, and whether Ollama is installed but not running.
