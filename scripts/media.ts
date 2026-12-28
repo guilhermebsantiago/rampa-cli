@@ -216,6 +216,8 @@ try {
   await page.setContent(terminalPage('rampa', false, true), { waitUntil: 'networkidle' })
   await page.evaluate(() => document.fonts.ready)
   await renderIntro(page)
+  // `node scripts/media.ts intro`: the banner and the intro alone, which need no model and no build.
+  if (process.argv.includes('intro')) process.exit(0)
 
   await page.setContent(terminalPage('rampa', true), { waitUntil: 'networkidle' })
   await page.evaluate(() => document.fonts.ready)

@@ -457,10 +457,12 @@ export async function runCheck(targets: string[], options: CheckCommandOptions, 
     if (file) await writeOutput(file, render(format))
   }
 
-  // A run that asked for judgment and judged nothing exits 2: stderr says why, whatever the format on stdout.
+  // A run that asked for judgment and judged nothing exits 2: stderr says why, whatever the format on stdout. With no
+  // model and the terminal report on stdout, which has just said how to set one up, a short line is enough.
+  const reportShown = options.format === 'pretty'
   for (const report of reports) {
     const nothing = nothingJudgedNote(report)
-    if (nothing) process.stderr.write(`rampa: ${displayTarget(report.target)}: ${nothing}\n`)
+    if (nothing) process.stderr.write(`rampa: ${displayTarget(report.target)}: ${reportShown && report.llm === 'no-model' ? t(report.locale, 'nothingJudgedNoModelShort') : nothing}\n`)
     // A page the site replaced with a bot check or a refusal exits 2 too: nothing on it was checked.
     if (report.blocked) process.stderr.write(`rampa: ${displayTarget(report.target)}: ${t(report.locale, 'blockedStderr')}\n`)
   }

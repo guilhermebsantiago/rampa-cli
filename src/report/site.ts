@@ -1,3 +1,4 @@
+import { noModelNote } from '../core/gate.ts'
 import type { RepeatedFinding, SiteReport } from '../core/site.ts'
 import type { CriterionSummary, Finding } from '../core/types.ts'
 import { type Locale, t } from '../i18n.ts'
@@ -413,7 +414,7 @@ function siteNotes(site: SiteReport, verbose: boolean): string[] {
     const criteria = [...new Set(site.pages.flatMap((report) => report.criteria.map((c) => c.criterion)))].join(', ')
     if (candidates > 0) notes.push(t(locale, 'judgmentSkipped', { count: candidates, criteria }))
   }
-  if (site.llm === 'no-model') notes.push(t(locale, 'noModel'))
+  if (site.llm === 'no-model') notes.push(noModelNote(site.pages, locale) ?? t(locale, 'noModel'))
   const review = site.pages.flatMap((report) => report.needsReview ?? [])
   if (review.length > 0) {
     const counts = new Map<string, number>()

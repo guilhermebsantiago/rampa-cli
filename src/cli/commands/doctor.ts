@@ -1,6 +1,7 @@
 import { createRequire } from 'node:module'
 import { errorMessage } from '../../core/util.ts'
 import { chooseModel, detectEnvironment } from '../../providers/detect.ts'
+import { findOnPath } from '../../providers/cli/process.ts'
 import { findProvider, hasGoogleAdc, lmStudioUrl, ollamaUrl } from '../../providers/registry.ts'
 import { colorsEnabled, paint } from '../../report/color.ts'
 import { adbVersion } from '../../surfaces/android/adb.ts'
@@ -9,6 +10,31 @@ import { VERSION } from '../../version.ts'
 import type { GlobalContext } from '../context.ts'
 
 const require = createRequire(import.meta.url)
+
+interface SetupState {
+  failures: number
+  model: string | undefined
+  ollama: { installed: boolean; reachable: boolean }
+}
+
+/** What to do after doctor's list, in order: only what this machine still lacks. */
+export function nextSteps({ failures, model, ollama }: SetupState): { title: string; steps: string[] } {
+  if (failures > 0) return { title: 'Next', steps: ['Fix the lines marked ✗ above, then run rampa doctor again.'] }
+  if (model) return { title: 'Ready', steps: ['rampa check <url>'] }
+  const local = ollama.reachable
+    ? 'ollama pull gemma4:12b'
+    : ollama.installed
+      ? 'start Ollama, which is installed but not running (ollama serve); if the model is not there yet: ollama pull gemma4:12b'
+      : 'install Ollama (https://ollama.com), then: ollama pull gemma4:12b'
+  return {
+    title: 'Next: give Rampa a model, one of these',
+    steps: [
+      `Local, free:  ${local} (an 8 GB download, about 9 GB of GPU memory)`,
+      "Hosted:       set the provider's key, such as OPENAI_API_KEY, or put it in .env (rampa models lists them)",
+      'Until then:   rampa demo shows a judged report, and rampa check <url> --no-llm runs the deterministic checks',
+    ],
+  }
+}
 
 export async function runDoctor(context: GlobalContext): Promise<number> {
   const p = paint(colorsEnabled())
@@ -89,7 +115,12 @@ export async function runDoctor(context: GlobalContext): Promise<number> {
 
   const model = await chooseModel(undefined, context.config.model)
   if (model) ok('Model', `${model} ${p.dim('(when --model is not given)')}`)
-  else info('Model', 'none available: rampa check will run only the deterministic layer')
+  else info('Model', 'none available: rampa check cannot judge anything and exits 2, unless it runs with --no-llm')
+
+  const ollamaInstalled = env.ollama.reachable || findOnPath('ollama') !== undefined
+  const next = nextSteps({ failures, model, ollama: { reachable: env.ollama.reachable, installed: ollamaInstalled } })
+  console.log(`\n  ${p.bold(next.title)}`)
+  for (const step of next.steps) console.log(`  ${step}`)
   console.log('')
   return failures > 0 ? 1 : 0
 }

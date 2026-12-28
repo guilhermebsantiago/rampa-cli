@@ -1,4 +1,4 @@
-import { t } from '../i18n.ts'
+import { type Locale, t } from '../i18n.ts'
 import { type Confidence, CONFIDENCE_RANK, type CriterionSummary, type Finding, type Report } from './types.ts'
 import { RampaError } from './util.ts'
 
@@ -103,6 +103,12 @@ export function cannotVouch(report: Pick<Report, 'llm' | 'criteria' | 'blocked' 
   return report.blocked !== undefined || report.notLoaded !== undefined || brokenCriteria(report).length > 0 || unjudgedCandidates(report) !== undefined
 }
 
+/** What a run with no model says: how many candidates were left, and how to set a model up. Undefined when none needed one. */
+export function noModelNote(reports: ReadonlyArray<Pick<Report, 'llm' | 'criteria'>>, locale: Locale): string | undefined {
+  const count = reports.reduce((total, report) => total + (unjudgedCandidates(report) ?? 0), 0)
+  return count > 0 ? t(locale, 'nothingJudgedNoModel', { count }) : undefined
+}
+
 /**
  * The note of a run that asked for judgment and judged nothing (`unjudgedCandidates`), with the reason:
  * no model, cache misses, the time limit, model errors. Undefined when the model judged something, or had nothing to judge.
@@ -111,14 +117,13 @@ export function nothingJudgedNote(report: Pick<Report, 'llm' | 'criteria' | 'loc
   const count = unjudgedCandidates(report)
   if (count === undefined) return undefined
   const { locale } = report
+  // The usual first run: one message that says what to do, instead of a reason and a separate note on models.
+  if (report.llm === 'no-model') return noModelNote([report], locale)
   const sum = (key: 'offlineMisses' | 'timedOut' | 'errors') => report.criteria.reduce((total, summary) => total + (summary[key] ?? 0), 0)
-  const reasons =
-    report.llm === 'no-model'
-      ? [t(locale, 'nothingJudgedNoModel')]
-      : [
-          ...(sum('offlineMisses') > 0 ? [t(locale, 'nothingJudgedOffline', { count: sum('offlineMisses') })] : []),
-          ...(sum('timedOut') > 0 ? [t(locale, 'nothingJudgedTime', { count: sum('timedOut') })] : []),
-          ...(sum('errors') > 0 ? [t(locale, 'nothingJudgedErrors', { count: sum('errors') })] : []),
-        ]
+  const reasons = [
+    ...(sum('offlineMisses') > 0 ? [t(locale, 'nothingJudgedOffline', { count: sum('offlineMisses') })] : []),
+    ...(sum('timedOut') > 0 ? [t(locale, 'nothingJudgedTime', { count: sum('timedOut') })] : []),
+    ...(sum('errors') > 0 ? [t(locale, 'nothingJudgedErrors', { count: sum('errors') })] : []),
+  ]
   return t(locale, 'nothingJudged', { count, reason: reasons.join('; ') || t(locale, 'nothingJudgedUnknown') })
 }

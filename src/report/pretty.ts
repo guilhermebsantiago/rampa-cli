@@ -2,6 +2,7 @@ import { relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { adoptionLines, noNewFindings } from '../adoption/render.ts'
 import { am } from '../advisory/messages.ts'
+import { unjudgedCandidates } from '../core/gate.ts'
 import { type GroupOf, reportGroups } from '../core/groups.ts'
 import type { Finding, Report } from '../core/types.ts'
 import { type Locale, t } from '../i18n.ts'
@@ -283,7 +284,8 @@ export function notesOf(report: Report, verbose: boolean): string[] {
       notes.push(t(locale, 'judgmentSkipped', { count: candidates, criteria: report.criteria.map((c) => c.criterion).join(', ') }))
     }
   }
-  if (report.llm === 'no-model') notes.push(t(locale, 'noModel'))
+  // With candidates left unjudged, the report's own note already says it, and how to set a model up (core/gate.ts).
+  if (report.llm === 'no-model' && unjudgedCandidates(report) === undefined) notes.push(t(locale, 'noModel'))
   if (sum('discarded') > 0) notes.push(t(locale, 'discarded', { count: sum('discarded') }))
   if (sum('cannotTell') > 0) notes.push(t(locale, 'cannotTell', { count: sum('cannotTell') }))
   if (sum('offlineMisses') > 0) notes.push(t(locale, 'offlineMisses', { count: sum('offlineMisses') }))

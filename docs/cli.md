@@ -27,6 +27,7 @@ rampa check android:                                # the screen on a connected 
 | Command | What it does |
 | --- | --- |
 | `rampa` | The intro and the list of commands |
+| `rampa demo` | Shows a judged report on a recorded example page, with no model, browser, key or network; always exits 0 |
 | `rampa check <targets...>` | Checks URLs, `.html` files, folders, snapshots, Android screens, XCUITest exports or PNG screenshots |
 | `rampa init` | Sets Rampa up in a project: config, waivers, `.gitignore` and, with `--github`, a CI workflow |
 | `rampa baseline` | Records today's findings, so `rampa check --baseline` reports only new ones |
@@ -35,7 +36,7 @@ rampa check android:                                # the screen on a connected 
 | `rampa compare <runs...>` | Compares eval runs per criterion, with intervals and a paired test |
 | `rampa mcp` | Serves Rampa to coding agents over the Model Context Protocol |
 | `rampa models` | Recommended models per criterion, and which are ready on this machine |
-| `rampa doctor` | Checks the environment |
+| `rampa doctor` | Checks the environment and says what to do next |
 
 ## Exit codes
 

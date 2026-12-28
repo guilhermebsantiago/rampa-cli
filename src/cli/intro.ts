@@ -99,6 +99,7 @@ export async function intro(locale: Locale, motion: boolean | undefined): Promis
 export function menu(locale: Locale): string {
   const p = paint(colorsEnabled())
   const rows: Array<[string, string]> = [
+    ['rampa demo', t(locale, 'menuDemo')],
     ['rampa check <url|file|snapshot.json>', t(locale, 'menuCheck')],
     ['rampa eval --criteria 1.1.1,3.1.2', t(locale, 'menuEval')],
     ['rampa models', t(locale, 'menuModels')],

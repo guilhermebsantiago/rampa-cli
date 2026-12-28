@@ -5,6 +5,7 @@ import { PROFILES } from '../advisory/types.ts'
 import { runBaseline } from './commands/baseline.ts'
 import { runCheck } from './commands/check.ts'
 import { runCompare } from './commands/compare.ts'
+import { runDemo } from './commands/demo.ts'
 import { runDoctor } from './commands/doctor.ts'
 import { runEval } from './commands/eval.ts'
 import { runMcp } from './commands/mcp.ts'
@@ -152,6 +153,12 @@ const check = program
   .action(action(async (targets: string[], options, command: Command) => runCheck(targets, ...(await configured(command, options)))))
 // Crawl and browser options live with their modules; --help lists them under their own headings.
 for (const option of [...crawlOptions(), ...browserOptions(), ...submitOptions()]) check.addOption(option)
+
+program
+  .command('demo')
+  .description('show a judged report on a recorded example page: no model, browser, key or network needed')
+  // Never the config: the demo is the same in every folder, also where the config does not load.
+  .action(action(async (_options, command: Command) => runDemo(bareContext(command))))
 
 const collect = (value: string, previous: string[] = []) => [...previous, value]
 

@@ -11,54 +11,55 @@
 ![Checks against WCAG 2.2 A/AA](https://img.shields.io/badge/checks%20against-WCAG%202.2%20A%2FAA-0b7285)
 ![Status: early](https://img.shields.io/badge/status-early-9a6700)
 
-**[Quick start](#quick-start)** · **[What it checks](#what-it-checks)** · **[Usage](#common-usage)** · **[How it compares](#how-it-compares)** · **[Evaluation](#evaluation)** · **[Docs](docs/)**
-
-<picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/intro.png">
-  <img alt="A terminal: typing rampa plays a two-second animation in which a staircase turns into a ramp, then the RAMPA wordmark and the list of commands appear." src="docs/media/intro.gif" width="760">
-</picture>
+**[Quick start](#quick-start)** · **[What it checks](#what-it-checks)** · **[Usage](#common-usage)** · **[How it compares](#how-it-compares)** · **[Evaluation](#evaluation)** · **[Docs](docs/)** · **[Português](README.pt-BR.md)**
 
 </div>
 
-**Rampa is an open-source WCAG accessibility checker for the command line.** It runs [axe-core](https://github.com/dequelabs/axe-core), then asks a language model, one WCAG 2.2 success criterion at a time, about what rules cannot decide: whether an image's alt text describes it, a page title names the page, a link says where it goes and matches where it leads, a heading or label describes its content, a form field identifies what it collects, a field's label is visible, and the language attributes match the text. A finding is kept only when the element it cites exists and the text it quotes is in it. It runs on a local model through Ollama or on any major provider, it is measured against the W3C ACT test cases, and it works where you do: in a terminal, in CI with SARIF and pull request comments, inside Playwright tests, and for coding agents over MCP. Site: [rampa.guilhermebs.com.br](https://rampa.guilhermebs.com.br) ([em português](https://rampa.guilhermebs.com.br/pt/)).
+**Rampa is an open-source WCAG accessibility checker for the command line.** It runs [axe-core](https://github.com/dequelabs/axe-core), then asks a language model about what rules cannot decide: whether an alt text describes its image, a title names the page, a link says where it goes. A finding is kept only when the element it cites exists and the text it quotes is in it.
 
-## Why
+In a recorded run on the small shop page in [`examples/store`](examples/store/before.html), axe-core reports 1 failure, a logo with no `alt`. Rampa reports that one and 8 more, such as this one:
 
-Automated accessibility checkers are good at what attributes and styles can prove. Ask them about meaning and they pass: axe-core passes `<img src="dog.jpg" alt="img-1">` because it has an `alt`, and a person using a screen reader hears "img-1". Rampa keeps the deterministic engine for everything rules can decide, sends a model only the residue, and drops every claim whose evidence is not on the page. On the small shop page in [`examples/store`](examples/store/before.html):
+```text
+WCAG 1.1.1 (A) — Non-text Content
+  ✗ html > body > main > div > figure:nth-of-type(2) > img
+    The text alternative "Ceramic coffee mug" describes something the image does not show.
+    Evidence: "Ceramic coffee mug"
+    Patch:
+      - <img src="umbrella.svg" alt="Ceramic coffee mug">
+      + <img src="umbrella.svg" alt="Pink umbrella in the rain">
+```
 
-| Before | axe-core | Rampa | After |
-| --- | :---: | --- | --- |
-| `alt="IMG_2034.jpg"` on the picture of a mug | passes | file name or placeholder | `alt="Blue ceramic mug"` |
-| `alt="Ceramic coffee mug"` on the picture of an umbrella | passes | describes something the image does not show | `alt="Red rain umbrella"` |
-| `<title>Untitled document</title>` | passes | says nothing about the page | `New arrivals \| Corner Store` |
+See the whole report now, with no model, browser or key to set up. It replays a recorded run:
 
-[docs/how-it-works.md](docs/how-it-works.md) has the whole example, with Rampa's terminal output, and the pipeline behind it.
+```sh
+npx rampa-cli demo
+```
+
+That page was made to show the difference. For measurements on real pages, and what Rampa misses, see [Evaluation](#evaluation).
 
 > [!IMPORTANT]
 > Rampa never says a page is accessible. It reports what was checked and what was not. No automated tool replaces a manual audit or testing with disabled people.
 
-*Rampa* is Portuguese for ramp: the structure that turns a staircase into a way in for everyone.
-
 ## Quick start
 
-You need Node.js 22.12+, Chrome or Edge (or `npx playwright-core install chromium`), and a model: [Ollama](https://ollama.com) or LM Studio locally, or a key for any major provider (see [Models](#models)).
-
 ```sh
-npm install --global rampa-cli              # or run it once: npx rampa-cli check <url>
-
-ollama pull gemma4:12b                       # the default model: local, free, and it has vision
-rampa doctor                                 # checks Node, browser, axe-core, models and keys
+npm install --global rampa-cli
+ollama pull gemma4:12b
 rampa check https://example.com
 ```
 
-With a hosted model instead, put its key in the environment or in a `.env` file in the working directory:
+You need Node.js 22.12+, Chrome or Edge (or `npx playwright-core install chromium`), and a model. The one above is local and free: it runs in [Ollama](https://ollama.com), an 8 GB download that uses about 9 GB of GPU memory. `rampa doctor` checks all of this and says what is missing.
+
+**With a hosted model instead,** put its key in the environment or in a `.env` file in the working directory, never in the config file:
 
 ```sh
-export OPENAI_API_KEY=...                    # never in the config file
+export OPENAI_API_KEY=...
 rampa check https://example.com --model openai:gpt-6-luna
 ```
 
-The package is [`rampa-cli`](https://www.npmjs.com/package/rampa-cli) on npm (the name `rampa` alone is too close to `ramda`); the command it installs is `rampa`.
+**With no model,** `rampa check <url> --no-llm` runs axe-core and Rampa's own rules.
+
+The package is [`rampa-cli`](https://www.npmjs.com/package/rampa-cli) on npm; the command it installs is `rampa`. *Rampa* is Portuguese for ramp: the structure that turns a staircase into a way in for everyone.
 
 ## What it checks
 
@@ -90,7 +91,13 @@ Eight run by default, 1.4.5 on request. Five experimental modules (1.3.1, 1.3.2,
 
 ## Common usage
 
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/intro.png">
+  <img alt="A terminal: typing rampa plays a two-second animation in which a staircase turns into a ramp, then the RAMPA wordmark and the list of commands appear." src="docs/media/intro.gif" width="760">
+</picture>
+
 ```sh
+rampa demo                                          # a recorded example, with nothing to set up
 rampa check https://example.com                     # a live page
 rampa check ./dist                                  # every .html file in a folder
 rampa check page.html --no-llm                      # the deterministic baseline only
@@ -144,12 +151,13 @@ Caveats: Rampa's prompts were tuned on these test cases, and all of its gain is 
 
 ## Evaluation
 
-`rampa eval` scores axe-core alone and with the judgment layer on the W3C ACT test cases and corrupted pairs ([docs/evaluation.md](docs/evaluation.md)). The prompts were tuned on those small pages, so real pages are the measure that counts:
+The prompts were tuned on small test pages, so real pages are the measure that counts. The labels below are judgments by two Claude agents of one model family, with no person.
 
-- **Held out.** In the ninth pre-registered real-page study, 0.1.3 as published, with Gemma 4 12B at the default threshold, on 36 test pages it had not seen: 0.94 of the judged findings were real failures (33 of 35 decided; Wilson 95% 0.81–0.98, page bootstrap 0.86–1.00), a small sample with a lower bound just above the 0.80 the rule fixed in advance asks for. The eighth study, on the code just before 0.1.3's 1.3.5 fix and 60 other pages, read 0.92 (120 of 131 decided); the difference is not measurable by that rule. The labels are AI judgments by two Claude agents, with no person ([rounds 6 to 9](docs/evaluation.md#rounds-6-to-9)).
+- **Precision, held out: 0.94.** In the ninth pre-registered study, 0.1.3 as published, with Gemma 4 12B on 36 test pages it had not seen, 33 of the 35 decided findings were real failures (Wilson 95% 0.81–0.98, page bootstrap 0.86–1.00). It is a small sample, with a lower bound just above the 0.80 the rule fixed in advance asks for. The eighth study, on the code just before it and 60 other pages, read 0.92 (120 of 131).
+- **What it misses: about two failures in three.** On 6 pages audited by Claude agents who did not see its output, Rampa reported 37 of 110 failures (0.34): most 2.4.4 ones, few 1.1.1 and no 3.1.2 ones.
 - **Beyond axe-core.** None of the ninth study's 76 true findings, the eighth's 120 or the 146 of studies 2 to 5 is a failure axe-core reports on the same element and criterion ([notes](docs/studies/notes-added-over-axe.md)).
-- **What it misses.** On 6 pages audited by Claude agents who did not see Rampa's output, Rampa reported 37 of 110 failures (0.34): most 2.4.4 ones, few 1.1.1 and no 3.1.2 ones.
-- **Labels** come from two Claude agents of one model family. Each study is one run; only the ninth audited pages for what Rampa missed.
+
+Every study, with its method and limits, is in [docs/evaluation.md](docs/evaluation.md). `rampa eval` runs the W3C ACT test cases and the corrupted pairs on your machine.
 
 ## Principles
 
@@ -175,16 +183,6 @@ pnpm media       # re-renders every image in docs/media from the real CLI
 ```
 
 During development, `node src/cli.ts` runs the TypeScript sources directly. [`demo/`](demo/) has a guided walkthrough and a Fedora setup script; with `MODO=offline` it replays recorded snapshots and judgments, with no browser and no model. Issues and pull requests are welcome; start with [CONTRIBUTING.md](CONTRIBUTING.md). To report a vulnerability, see [SECURITY.md](SECURITY.md).
-
-<details>
-<summary><b>Em português</b></summary>
-<br>
-
-O Rampa verifica acessibilidade além da sintaxe. Ele roda o axe-core e manda só o resíduo que o axe não sabe decidir para um modelo, um critério WCAG por vez, e descarta toda alegação sem evidência conferível na página. No exemplo clássico, `alt="img-1"` numa foto de cachorro passa no axe-core porque o atributo existe; o Rampa olha a imagem, aponta o placeholder e sugere um texto alternativo no idioma da página.
-
-Use `--locale pt-BR` para o relatório em português. O julgamento roda num modelo local (Ollama ou LM Studio) ou nos grandes provedores, como OpenAI, Anthropic, Google, Azure, Bedrock, Vertex e Mistral; `rampa models` mostra o que está pronto na sua máquina. O Rampa nunca declara uma página acessível e não substitui auditoria manual nem teste com pessoas com deficiência.
-
-</details>
 
 ## License
 
